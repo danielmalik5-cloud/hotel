@@ -43,7 +43,7 @@ MOCK = os.environ.get("MOCK") == "1"
 KEY = os.environ.get("GOOGLE_API_KEY", "")
 DAY = os.environ.get("DAY") or date.today().isoformat()
 TTS_MODEL = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts")
-BUBBLES = os.environ.get("BUBBLES") == "1"  # test mode: speech bubbles above the speaker + a thinking sign (off in the daily run)
+BUBBLES = os.environ.get("BUBBLES", "1") == "1"  # speech bubbles + thinking dots + side note (ON since 2026-11-29; set BUBBLES=0 or empty to switch off)
 IMAGE_MODEL = os.environ.get("IMAGE_MODEL", "gemini-2.5-flash-image")
 _image_models = [IMAGE_MODEL] + [m for m in ("gemini-nano-banana-2.1", "gemini-3.1-flash-image") if m != IMAGE_MODEL]
 TTS_FALLBACKS = ["gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"]  # used if the main voice model stops answering

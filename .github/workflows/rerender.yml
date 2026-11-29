@@ -7,7 +7,7 @@ on:
         description: "Episode date to re-render (YYYY-MM-DD)"
         default: "2026-11-14"
       bubbles:
-        description: "Test: speech bubbles above the speakers (1 = yes, empty = no)"
+        description: "Speech bubbles (1 = yes, empty or 0 = old caption bar)"
         default: ""
 
 permissions:
