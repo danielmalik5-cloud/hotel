@@ -6,6 +6,9 @@ on:
       day:
         description: "Episode date to re-render (YYYY-MM-DD)"
         default: "2026-11-14"
+      bubbles:
+        description: "Test: speech bubbles above the speakers (1 = yes, empty = no)"
+        default: ""
 
 permissions:
   contents: write
@@ -27,6 +30,7 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           DAY: ${{ github.event.inputs.day }}
           DOLLHOUSE_EP: "1"
+          BUBBLES: ${{ github.event.inputs.bubbles }}
         run: python3 video.py
 
       - name: Save new voices and drawings (so they are not paid for again)
@@ -43,6 +47,7 @@ jobs:
         continue-on-error: true
         env:
           QA: "1"
+          BUBBLES: ${{ github.event.inputs.bubbles }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python3 video.py
 

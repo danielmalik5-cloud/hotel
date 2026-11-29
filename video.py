@@ -43,6 +43,7 @@ MOCK = os.environ.get("MOCK") == "1"
 KEY = os.environ.get("GOOGLE_API_KEY", "")
 DAY = os.environ.get("DAY") or date.today().isoformat()
 TTS_MODEL = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts")
+BUBBLES = os.environ.get("BUBBLES") == "1"  # test mode: speech bubbles above the speaker + a thinking sign (off in the daily run)
 IMAGE_MODEL = os.environ.get("IMAGE_MODEL", "gemini-2.5-flash-image")
 _image_models = [IMAGE_MODEL] + [m for m in ("gemini-nano-banana-2.1", "gemini-3.1-flash-image") if m != IMAGE_MODEL]
 TTS_FALLBACKS = ["gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"]  # used if the main voice model stops answering
@@ -244,12 +245,13 @@ def auto_tag(speaker, line, tag):
     return t if re.search(pat, line.lower()) else ""
 
 
-def overlay(name, role, text, hl=-1, tag="", banner=""):
+def overlay(name, role, text, hl=-1, tag="", banner="", bubbles=False):
     """Caption bar. hl = index of the word being spoken (shown in gold), -1 for none.
     banner = episode title for the opening card ('A hotel run by AI agents' + the title), empty for none."""
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
-    d.rectangle((0, 1500, W, 1870), fill=(0, 0, 0, 190))
+    if not bubbles:
+        d.rectangle((0, 1500, W, 1870), fill=(0, 0, 0, 190))
     d.rectangle((0, 0, W, 150), fill=(0, 0, 0, 160))
     d.text((W // 2, 75), "THE TOKEN HOTEL", font=ImageFont.truetype(FONT_S, 54), fill=(230, 190, 110), anchor="mm")
     if tag in AGENT_MOMENT:  # label for the agent behavior shown in this line
@@ -276,6 +278,10 @@ def overlay(name, role, text, hl=-1, tag="", banner=""):
         d.rounded_rectangle((60, y2, W - 60, y2 + box_h), radius=30, fill=(0, 0, 0, 175))
         for i, ln in enumerate(tl):
             d.text((W // 2, y2 + 20 + int(fs * 1.25) * i + fs // 2 + 4), ln, font=f2, fill=(255, 255, 255), anchor="mm")
+    if bubbles:  # the words live in the speech bubble; only the footer stays at the bottom
+        d.text((W // 2, 1895), "AI-generated characters and voices", font=ImageFont.truetype(FONT_B, 30),
+               fill=(230, 230, 230), anchor="mm")
+        return ov
     shown_role = ("AI " + role.lower()) if role else ""  # every character is an AI agent: say so on screen
     d.text((60, 1530), name + (f"  \u00b7  {shown_role}" if shown_role else ""),
            font=ImageFont.truetype(FONT_B, 42), fill=(230, 190, 110))
@@ -297,6 +303,89 @@ def overlay(name, role, text, hl=-1, tag="", banner=""):
     d.text((W // 2, 1895), "AI-generated characters and voices", font=ImageFont.truetype(FONT_B, 30),
            fill=(200, 200, 200), anchor="mm")
     return ov
+
+
+_bubble_cache = {}
+
+
+def bubble_body(name, role, text, hl):
+    """The speech bubble itself (cream, rounded), as a small image. The current word is highlighted."""
+    key = (name, text, hl)
+    if key in _bubble_cache:
+        return _bubble_cache[key]
+    tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    for size in (48, 44, 40, 36, 32):
+        font = ImageFont.truetype(FONT_B, size)
+        lines = wrap(tmp, text, font, 860)
+        if len(lines) <= 3:
+            break
+    lh = int(size * 1.25)
+    tag_font = ImageFont.truetype(FONT_B, 28)
+    head = name + (("  \u00b7  AI " + role.lower()) if role else "")
+    tw = max([tmp.textlength(ln, font=font) for ln in lines] + [tmp.textlength(head, font=tag_font)])
+    pad = 30
+    w, h = int(tw + 2 * pad), int(2 * pad + 36 + len(lines) * lh)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=36, fill=(255, 248, 232, 247), outline=(60, 40, 20, 255), width=5)
+    d.text((pad, pad - 4), head, font=tag_font, fill=(150, 95, 20))
+    y, k = pad + 36, 0
+    space = d.textlength(" ", font=font)
+    for ln in lines:
+        x = pad
+        for word in ln.split():
+            d.text((x, y), word, font=font, fill=(200, 90, 0) if k == hl else (35, 25, 15))
+            x += d.textlength(word, font=font) + space
+            k += 1
+        y += lh
+    _bubble_cache[key] = im
+    return im
+
+
+def thinking_body(phase):
+    """A small bubble with three dots; the dots light up one after another (a loading sign)."""
+    key = ("dots", phase % 3)
+    if key in _bubble_cache:
+        return _bubble_cache[key]
+    w, h = 190, 100
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=44, fill=(255, 248, 232, 247), outline=(60, 40, 20, 255), width=5)
+    for j in range(3):
+        on = j == phase % 3
+        r = 14 if on else 10
+        d.ellipse((50 + 45 * j - r, 50 - r, 50 + 45 * j + r, 50 + r), fill=(200, 90, 0) if on else (150, 120, 90))
+    _bubble_cache[key] = im
+    return im
+
+
+def put_bubble(im, body, head, feet=None):
+    """Paste the bubble above the speaker's head (head = screen x, y of the top of the head), with a small tail."""
+    hx, hy = head
+    w, h = body.size
+    bx = int(min(max(hx - w / 2, 30), W - w - 30))
+    by = int(hy - 58 - h)
+    if by < 255 and feet is not None and feet + 50 + h < 1800:  # no room above the head: the bubble goes below the feet
+        by = int(feet + 50)
+        tx = min(max(hx, bx + 50), bx + w - 50)
+        d = ImageDraw.Draw(im)
+        tip = (min(max(hx, 40), W - 40), by - 46)
+        d.polygon([(tx - 26, by + 3), (tx + 26, by + 3), tip], fill=(255, 248, 232, 247))
+        d.line([(tx - 26, by + 1), tip, (tx + 26, by + 1)], fill=(60, 40, 20, 255), width=5, joint="curve")
+        d.line([(tx - 24, by + 3), (tx + 24, by + 3)], fill=(255, 248, 232, 255), width=7)
+        im.alpha_composite(body, (bx, by))
+        return im
+    if by < 255:
+        by = 255
+    tail_y = by + h
+    tx = min(max(hx, bx + 50), bx + w - 50)
+    d = ImageDraw.Draw(im)
+    tip = (min(max(hx, 40), W - 40), min(max(hy - 6, tail_y + 14), tail_y + 70))
+    d.polygon([(tx - 26, tail_y - 3), (tx + 26, tail_y - 3), tip], fill=(255, 248, 232, 247))
+    d.line([(tx - 26, tail_y - 1), tip, (tx + 26, tail_y - 1)], fill=(60, 40, 20, 255), width=5, joint="curve")
+    d.line([(tx - 24, tail_y - 3), (tx + 24, tail_y - 3)], fill=(255, 248, 232, 255), width=7)
+    im.alpha_composite(body, (bx, by))
+    return im
 
 
 def word_starts(text, dur):
@@ -998,7 +1087,8 @@ def speed_up(wav, factor):
         return w.getnframes() / w.getframerate()
 
 
-def make_scene(work, idx, name, role, text, voice_as, renderer, min_len=2.0, pad=0.5, tag="", banner="", min_total=0.0):
+def make_scene(work, idx, name, role, text, voice_as, renderer, min_len=2.0, pad=0.5, tag="", banner="", min_total=0.0,
+               info=None, lead=0.0):
     wav, mp4 = work / f"{idx:02d}.wav", work / f"{idx:02d}.mp4"
     dur = gen_voice(text, voice_as, wav) if voice_as else None
     if dur is not None:
@@ -1009,12 +1099,18 @@ def make_scene(work, idx, name, role, text, voice_as, renderer, min_len=2.0, pad
     text = shown_text(text)  # the captions never show sound tags such as <laugh>
     if dur is None:
         dur = max(min_len, len(text.split()) * 0.4)
-    total = max(dur + pad, min_total)
+    bub = BUBBLES and info is not None
+    lead = lead if bub else 0.0
+    total = max(dur + pad, min_total) + lead
     n = max(1, round(total * FPS))
     talking = name not in ("Narrator",)
-    levels = mouth_levels(wav if has_voice else None, n, text) if talking else [0] * n
+    lead_n = int(round(lead * FPS))
+    levels = ([0] * lead_n + mouth_levels(wav if has_voice else None, max(1, n - lead_n), text)) if talking else [0] * n
     nwords = len(text.split())
-    ovs = [overlay(name, role, text, hl=k, tag=tag, banner=banner) for k in range(nwords)] or [overlay(name, role, text, tag=tag, banner=banner)]
+    if bub:
+        ovs = [overlay(name, role, text, tag=tag, banner=banner, bubbles=True)]
+    else:
+        ovs = [overlay(name, role, text, hl=k, tag=tag, banner=banner) for k in range(nwords)] or [overlay(name, role, text, tag=tag, banner=banner)]
     starts = word_starts(text, dur)
     frames = work / f"f{idx:02d}"
     frames.mkdir(exist_ok=True)
@@ -1024,13 +1120,25 @@ def make_scene(work, idx, name, role, text, voice_as, renderer, min_len=2.0, pad
         k = 0
         while k + 1 < len(starts) and starts[k + 1] <= t:
             k += 1
-        ov = ovs[min(k, len(ovs) - 1)] if t <= dur else ovs[-1]
-        im = Image.alpha_composite(renderer(i, n, levels[i], blink).convert("RGBA"), ov).convert("RGB")
+        if bub:
+            tt = t - lead
+            k = 0
+            while k + 1 < len(starts) and starts[k + 1] <= tt:
+                k += 1
+            im = Image.alpha_composite(renderer(i, n, levels[i], blink).convert("RGBA"), ovs[0])
+            head = info.get("head")
+            if head:
+                body = thinking_body(int(t * 3)) if t < lead else bubble_body(name, role, text, k if tt <= dur else -1)
+                im = put_bubble(im, body, head, info.get("feet"))
+            im = im.convert("RGB")
+        else:
+            ov = ovs[min(k, len(ovs) - 1)] if t <= dur else ovs[-1]
+            im = Image.alpha_composite(renderer(i, n, levels[i], blink).convert("RGBA"), ov).convert("RGB")
         im.save(frames / f"{i:04d}.jpg", quality=92)
     tmp = work / f"tmp_{idx:02d}.mp4"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "%04d.jpg")]
     if has_voice:
-        cmd += ["-i", str(wav), "-af", "apad"]
+        cmd += ["-i", str(wav), "-af", (f"adelay={int(lead * 1000)}:all=1,apad" if lead > 0 else "apad")]
     else:
         cmd += ["-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono"]
     cmd += ["-t", f"{total:.2f}", "-r", "30", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast",
@@ -1894,7 +2002,9 @@ def main_dollhouse_episode():
         if idx == 1:
             start = (1.15, 0.5, (TP + H / 2))
 
-        def renderer(i, n, level, blink, start=start, tgt=tgt, pose=pose, who=who):
+        info = {}
+
+        def renderer(i, n, level, blink, start=start, tgt=tgt, pose=pose, who=who, info=info):
             t = i / FPS
             glide = min(1.1, 0.4 * n / FPS)
             k = ease(t / glide) if glide > 0 else 1.0
@@ -1902,10 +2012,23 @@ def main_dollhouse_episode():
             cam = tuple(start[j] + (tgt[j] - start[j]) * k for j in range(3))
             frame = bg.copy()
             draw_cast(frame, pose, who, level, blink, t)
-            return Image.alpha_composite(view(frame, cam[0] * (drift if k >= 1 else 1.0), cam[1], cam[2]), vignette())
+            zc = cam[0] * (drift if k >= 1 else 1.0)
+            if BUBBLES and who in pose and who in assets["robots"]:  # where the speaker's head is on the screen
+                fl, sx_ = pose[who]
+                band = floors[fl]
+                bh_ = band[1] - band[0]
+                fy_ = band[1] - (0.02 if (fl == "hall" and not five) else 0.10) * bh_
+                w0, h1 = W / zc, H / zc
+                cx_ = min(max(cam[1] * W, w0 / 2), W - w0 / 2)
+                cy_ = min(max(cam[2], h1 / 2), CH - h1 / 2)
+                info["feet"] = (fy_ - (cy_ - h1 / 2)) * zc
+                info["head"] = ((sx_ * W - (cx_ - w0 / 2)) * zc, ((fy_ - sprite(assets, who, 'base', 0.72 * bh_ / HEIGHT)[0].height) - (cy_ - h1 / 2)) * zc)
+            return Image.alpha_composite(view(frame, zc, cam[1], cam[2]), vignette())
 
+        line_tag = auto_tag(who, l["line"], l.get("tag", ""))
         scenes.append(make_scene(work, idx, who, l["role"], l["line"], who, renderer,
-                                 tag=auto_tag(who, l["line"], l.get("tag", "")), pad=0.25))
+                                 tag=line_tag, pad=0.25, info=info if who in assets["robots"] else None,
+                                 lead=0.6 if line_tag else 0.0))
         prev_target = tgt
 
     last_pose = poses[-1] if poses else homes
