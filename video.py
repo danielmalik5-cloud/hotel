@@ -255,15 +255,16 @@ def overlay(name, role, text, hl=-1, tag="", banner="", bubbles=False):
     d.rectangle((0, 0, W, 150), fill=(0, 0, 0, 160))
     d.text((W // 2, 75), "THE TOKEN HOTEL", font=ImageFont.truetype(FONT_S, 54), fill=(230, 190, 110), anchor="mm")
     if tag in AGENT_MOMENT:  # label for the agent behavior shown in this line
-        msg = "AGENT MOMENT  \u00b7  " + AGENT_MOMENT[tag]
+        msg = ("AI AGENTS DO THIS  \u00b7  " if bubbles else "AGENT MOMENT  \u00b7  ") + AGENT_MOMENT[tag]
         for fs in (36, 32, 28):
             bf = ImageFont.truetype(FONT_B, fs)
             tw = d.textlength(msg, font=bf)
             if tw <= W - 160:
                 break
-        d.rounded_rectangle((W // 2 - tw / 2 - 30, 172, W // 2 + tw / 2 + 30, 172 + fs + 34), radius=26,
+        ly = 1790 if bubbles else 172  # in bubble mode the label sits at the bottom, the top is kept free for the bubble
+        d.rounded_rectangle((W // 2 - tw / 2 - 30, ly, W // 2 + tw / 2 + 30, ly + fs + 34), radius=26,
                             fill=(230, 190, 110, 235))
-        d.text((W // 2, 172 + (fs + 34) // 2), msg, font=bf, fill=(30, 20, 12), anchor="mm")
+        d.text((W // 2, ly + (fs + 34) // 2), msg, font=bf, fill=(30, 20, 12), anchor="mm")
     if banner:  # opening card: tells a first-time viewer what this is
         f1 = ImageFont.truetype(FONT_B, 50)
         d.rounded_rectangle((60, 260, W - 60, 300 + 62), radius=30, fill=(230, 190, 110, 240))
@@ -316,8 +317,8 @@ def bubble_body(name, role, text, hl):
     tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
     for size in (48, 44, 40, 36, 32):
         font = ImageFont.truetype(FONT_B, size)
-        lines = wrap(tmp, text, font, 860)
-        if len(lines) <= 3:
+        lines = wrap(tmp, text, font, 950)
+        if len(lines) <= 2 or (size <= 36 and len(lines) <= 3):
             break
     lh = int(size * 1.25)
     tag_font = ImageFont.truetype(FONT_B, 28)
@@ -364,8 +365,8 @@ def put_bubble(im, body, head, feet=None):
     hx, hy = head
     w, h = body.size
     bx = int(min(max(hx - w / 2, 30), W - w - 30))
-    by = int(hy - 58 - h)
-    if by < 255 and feet is not None and feet + 50 + h < 1800:  # no room above the head: the bubble goes below the feet
+    by = int(hy - 46 - h)
+    if by < 156 and feet is not None and feet + 50 + h < 1800:  # no room above the head: the bubble goes below the feet
         by = int(feet + 50)
         tx = min(max(hx, bx + 50), bx + w - 50)
         d = ImageDraw.Draw(im)
@@ -375,8 +376,8 @@ def put_bubble(im, body, head, feet=None):
         d.line([(tx - 24, by + 3), (tx + 24, by + 3)], fill=(255, 248, 232, 255), width=7)
         im.alpha_composite(body, (bx, by))
         return im
-    if by < 255:
-        by = 255
+    if by < 156:
+        by = 156
     tail_y = by + h
     tx = min(max(hx, bx + 50), bx + w - 50)
     d = ImageDraw.Draw(im)
@@ -1845,7 +1846,7 @@ def main_dollhouse_episode():
     if not five:
         bg0 = cover_crop(pa)
         bands = find_floor_bands(bg0)
-    Z = 1.8
+    Z = 1.5 if BUBBLES else 1.8  # bubbles: a little wider view, so there is room above the heads
     h0 = H / Z
     TP = int(0.16 * H)  # dark roof space above, so the top floor can sit in the middle of the screen
     bands = [(a0 + TP, b0 + TP) for a0, b0 in bands]
@@ -2028,7 +2029,7 @@ def main_dollhouse_episode():
         line_tag = auto_tag(who, l["line"], l.get("tag", ""))
         scenes.append(make_scene(work, idx, who, l["role"], l["line"], who, renderer,
                                  tag=line_tag, pad=0.25, info=info if who in assets["robots"] else None,
-                                 lead=0.6 if line_tag else 0.0))
+                                 lead=0.5))
         prev_target = tgt
 
     last_pose = poses[-1] if poses else homes
