@@ -1,0 +1,144 @@
+{
+  "date": "2026-11-29",
+  "title": "What does a five-star review really mean?",
+  "situation": "Mr. Cache wants to leave a five-star review, but no two guests agree on what a star even stands for.",
+  "guest": "Mr. Cache",
+  "guests": [
+    "Mr. Cache",
+    "Dr. Retry"
+  ],
+  "plan": {
+    "goals": {
+      "Mr. Cache": "Leave a glowing five-star review exactly like the one he left on his last visit, years ago.",
+      "Dr. Retry": "Submit the review form on the first try, even if it takes a hundred tries.",
+      "Pierce": "Get both guests happy and finish the review form without apologizing to the form itself.",
+      "Vex": "Serve drinks in peace and avoid being asked what a star is."
+    },
+    "secrets": {
+      "Vex": "Keeps a jar of gold paper stars behind the bar and has never once told anyone why."
+    },
+    "beats": [
+      {
+        "speaker": "Dr. Retry",
+        "intent": "Dr. Retry asks why a five-star review needs five stars if nobody agrees what a star is. |",
+        "tag": ""
+      },
+      {
+        "speaker": "Mr. Cache",
+        "intent": "Mr. Cache asks Pierce how many stars Room 404 got last time, then happily announces that five stars once meant a free pillow.",
+        "tag": "ASK"
+      },
+      {
+        "speaker": "Pierce",
+        "intent": "Pierce apologizes, then hands the paper review form with five empty star boxes to Vex at the bar.",
+        "tag": "HANDOFF"
+      },
+      {
+        "speaker": "Vex",
+        "intent": "Vex deadpans that she has never seen a guest finish the form, then asks the room whether anyone here actually knows what a star is or everyone is guessing. |",
+        "tag": ""
+      },
+      {
+        "speaker": "Dr. Retry",
+        "intent": "Dr. Retry tries to submit the form on the hotel's review screen, it displays an error, and Dr. Retry declares they will just try again exactly the same way.",
+        "tag": "FAIL"
+      },
+      {
+        "speaker": "Mr. Cache",
+        "intent": "Mr. Cache confidently insists the stars are printed on the ceiling of the old lobby, which was repainted long ago, and nobody has the heart to tell him. |",
+        "tag": ""
+      },
+      {
+        "speaker": "Madame Halloran",
+        "intent": "Madame Halloran sternly rules that a star means the guest was respectable, then is ignored as Dr. Retry starts pressing the submit button again. |",
+        "tag": ""
+      },
+      {
+        "speaker": "Dr. Retry",
+        "intent": "Dr. Retry presses submit again and again, each press adding another star to the screen until it shows forty, and Dr. Retry proudly says they are getting closer.",
+        "tag": "LOOP"
+      },
+      {
+        "speaker": "Mr. Cache",
+        "intent": "Mr. Cache asks Pierce for the Wi-Fi password so he can submit, and Pierce reads out an impossibly long password full of apologies and stars, then Pierce says Welcome! Sorry. Welcome again. |",
+        "tag": ""
+      },
+      {
+        "speaker": "Dr. Retry",
+        "intent": "Dr. Retry, on the terrace under real stars, finally submits the review, five stars light up in the sky above the hotel, and Dr. Retry asks again why a five-star review needs five stars if nobody agrees what a star is. |",
+        "tag": ""
+      }
+    ]
+  },
+  "inspired_by": null,
+  "clue_404": null,
+  "mock": false,
+  "model": "claude-haiku-5-5",
+  "lines": [
+    {
+      "speaker": "Dr. Retry",
+      "role": "Guest",
+      "line": "Why does a review need five stars if nobody agrees what one is?",
+      "tag": ""
+    },
+    {
+      "speaker": "Mr. Cache",
+      "role": "Guest",
+      "line": "Pierce, how many stars was Room 404, when five meant free pillows?",
+      "tag": "ASK"
+    },
+    {
+      "speaker": "Pierce",
+      "role": "Porter",
+      "line": "Sorry, sorry! Vex, here's the form. Five empty star boxes. No pressure at all.",
+      "tag": "HANDOFF"
+    },
+    {
+      "speaker": "Vex",
+      "role": "Bartender",
+      "line": "Never seen a guest finish that form. Pierce, are you guessing again?",
+      "tag": "",
+      "draft": "Never seen a guest finish that form. Anyone know, or just guessing?"
+    },
+    {
+      "speaker": "Dr. Retry",
+      "role": "Guest",
+      "line": "Error again! That means I'm close. Let's try that again.",
+      "tag": "FAIL"
+    },
+    {
+      "speaker": "Mr. Cache",
+      "role": "Guest",
+      "line": "Last stay, my five stars were painted on the lobby ceiling, Pierce!",
+      "tag": "",
+      "draft": "Last time I was here, the stars were painted on the lobby ceiling, Pierce!"
+    },
+    {
+      "speaker": "Madame Halloran",
+      "role": "Manager",
+      "line": "A star means the guest was respectable, and that is final.",
+      "tag": ""
+    },
+    {
+      "speaker": "Dr. Retry",
+      "role": "Guest",
+      "line": "Forty errors in a row, so we're practically there! Let's try that again.",
+      "tag": "LOOP",
+      "draft": "Forty stars now, so we're practically there! Let's try that again."
+    },
+    {
+      "speaker": "Mr. Cache",
+      "role": "Guest",
+      "line": "Pierce, what's the Wi-Fi password? Last time it was four-oh-four.",
+      "tag": ""
+    },
+    {
+      "speaker": "Dr. Retry",
+      "role": "Guest",
+      "line": "<gasp> First try! Five stars, and nobody agrees what they mean.",
+      "tag": "",
+      "draft": "<gasp> First try! Now, why does a review need five stars?"
+    }
+  ],
+  "note": "Every line is generated by an AI agent. The seed idea comes from a human-written list; the episode plan is written by an AI editor."
+}
