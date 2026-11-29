@@ -254,7 +254,7 @@ def overlay(name, role, text, hl=-1, tag="", banner="", bubbles=False):
         d.rectangle((0, 1500, W, 1870), fill=(0, 0, 0, 190))
     d.rectangle((0, 0, W, 150), fill=(0, 0, 0, 160))
     d.text((W // 2, 75), "THE TOKEN HOTEL", font=ImageFont.truetype(FONT_S, 54), fill=(230, 190, 110), anchor="mm")
-    if tag in AGENT_MOMENT:  # label for the agent behavior shown in this line
+    if tag in AGENT_MOMENT and not bubbles:  # label for the agent behavior shown in this line
         msg = ("AI AGENTS DO THIS  \u00b7  " if bubbles else "AGENT MOMENT  \u00b7  ") + AGENT_MOMENT[tag]
         for fs in (36, 32, 28):
             bf = ImageFont.truetype(FONT_B, fs)
@@ -339,6 +339,31 @@ def bubble_body(name, role, text, hl):
             x += d.textlength(word, font=font) + space
             k += 1
         y += lh
+    _bubble_cache[key] = im
+    return im
+
+
+def sticker_body(tag):
+    """A small yellow note for the 'agent moment': slides in from the side while the line is spoken."""
+    key = ("note", tag)
+    if key in _bubble_cache:
+        return _bubble_cache[key]
+    tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    f1, f2 = ImageFont.truetype(FONT_B, 24), ImageFont.truetype(FONT_B, 38)
+    lines = wrap(tmp, AGENT_MOMENT[tag], f2, 290)
+    w, h = 350, 30 + 34 + len(lines) * 46 + 26
+    im = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle((26, 26, w + 16, h + 16), radius=18, fill=(0, 0, 0, 140))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(8)))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((20, 20, w + 10, h + 10), radius=18, fill=(255, 214, 90, 255), outline=(60, 40, 20, 255), width=4)
+    d.text((40, 36), "AI AGENTS DO THIS", font=f1, fill=(140, 70, 10))
+    y = 36 + 34
+    for ln in lines:
+        d.text((40, y), ln, font=f2, fill=(35, 25, 15))
+        y += 46
+    im = im.rotate(3, resample=Image.BICUBIC, expand=True)
     _bubble_cache[key] = im
     return im
 
@@ -1129,8 +1154,13 @@ def make_scene(work, idx, name, role, text, voice_as, renderer, min_len=2.0, pad
             im = Image.alpha_composite(renderer(i, n, levels[i], blink).convert("RGBA"), ovs[0])
             head = info.get("head")
             if head:
-                body = thinking_body(int(t * 3)) if t < lead else bubble_body(name, role, text, k if tt <= dur else -1)
-                im = put_bubble(im, body, head, info.get("feet"))
+                body = (thinking_body(int(t * 3)) if t >= lead - 0.45 else None) if t < lead else bubble_body(name, role, text, k if tt <= dur else -1)
+                if body is not None:
+                    im = put_bubble(im, body, head, info.get("feet"))
+            if tag in AGENT_MOMENT and t >= lead:
+                note = sticker_body(tag)
+                e = ease(min(1.0, (t - lead) / 0.35))
+                im.alpha_composite(note, (int(W - note.width * (0.92 * e)), 1380))
             im = im.convert("RGB")
         else:
             ov = ovs[min(k, len(ovs) - 1)] if t <= dur else ovs[-1]
@@ -2007,7 +2037,7 @@ def main_dollhouse_episode():
 
         def renderer(i, n, level, blink, start=start, tgt=tgt, pose=pose, who=who, info=info):
             t = i / FPS
-            glide = min(1.1, 0.4 * n / FPS)
+            glide = min(0.7 if BUBBLES else 1.1, 0.4 * n / FPS)
             k = ease(t / glide) if glide > 0 else 1.0
             drift = 1.0 + 0.03 * (t / max(0.1, n / FPS))
             cam = tuple(start[j] + (tgt[j] - start[j]) * k for j in range(3))
@@ -2029,7 +2059,7 @@ def main_dollhouse_episode():
         line_tag = auto_tag(who, l["line"], l.get("tag", ""))
         scenes.append(make_scene(work, idx, who, l["role"], l["line"], who, renderer,
                                  tag=line_tag, pad=0.25, info=info if who in assets["robots"] else None,
-                                 lead=0.5))
+                                 lead=(1.15 if (abs(start[1] - tgt[1]) > 0.02 or abs(start[2] - tgt[2]) > 5) else 0.45)))
         prev_target = tgt
 
     last_pose = poses[-1] if poses else homes
