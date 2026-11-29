@@ -1154,7 +1154,7 @@ def make_scene(work, idx, name, role, text, voice_as, renderer, min_len=2.0, pad
             im = Image.alpha_composite(renderer(i, n, levels[i], blink).convert("RGBA"), ovs[0])
             head = info.get("head")
             if head:
-                body = (thinking_body(int(t * 3)) if t >= lead - 0.45 else None) if t < lead else bubble_body(name, role, text, k if tt <= dur else -1)
+                body = (thinking_body(int(t * 3)) if t >= lead - 0.35 else None) if t < lead else bubble_body(name, role, text, k if tt <= dur else -1)
                 if body is not None:
                     im = put_bubble(im, body, head, info.get("feet"))
             if tag in AGENT_MOMENT and t >= lead:
@@ -2059,7 +2059,7 @@ def main_dollhouse_episode():
         line_tag = auto_tag(who, l["line"], l.get("tag", ""))
         scenes.append(make_scene(work, idx, who, l["role"], l["line"], who, renderer,
                                  tag=line_tag, pad=0.25, info=info if who in assets["robots"] else None,
-                                 lead=(1.15 if (abs(start[1] - tgt[1]) > 0.02 or abs(start[2] - tgt[2]) > 5) else 0.45)))
+                                 lead=(1.0 if (abs(start[1] - tgt[1]) > 0.02 or abs(start[2] - tgt[2]) > 5) else 0.35)))
         prev_target = tgt
 
     last_pose = poses[-1] if poses else homes
@@ -2119,8 +2119,8 @@ def qa_main():
         problems.append("The video size is not 1080x1920.")
     if dur < 25:
         problems.append(f"The video is very short ({dur:.0f}s).")
-    if dur > 100:
-        problems.append(f"The video is long ({dur:.0f}s, target is under 90s).")
+    if dur > 70:
+        problems.append(f"The video is too long ({dur:.0f}s). The limit is 60s with a 10s margin; the goal is 45-50s.")
     if "audio" in kinds and "video" in kinds:
         try:
             gap = abs(float(kinds["audio"]["duration"]) - float(kinds["video"]["duration"]))

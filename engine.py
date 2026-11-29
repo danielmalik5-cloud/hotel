@@ -9,7 +9,7 @@ Environment variables:
   ANTHROPIC_API_KEY  - your key (set as a GitHub secret, never in this file)
   MOCK=1             - no API calls, canned lines (for testing)
   MAX_CALLS          - hard cap on API calls per run (default 16)
-  BEATS              - number of lines in the episode (default 10)
+  BEATS              - number of lines in the episode (default 8)
   PREVIEW=1          - write a text preview only (preview.txt), touch nothing else
   MODEL              - model id (default claude-haiku-5-5)
 """
@@ -27,12 +27,12 @@ ROOT = Path(__file__).parent
 API_URL = "https://api.anthropic.com/v1/messages"
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 MAX_CALLS = max(int(os.environ.get("MAX_CALLS", "30")), 30)  # room for the plan, 12 lines and a few shortenings
-BEATS = int(os.environ.get("BEATS", "10"))  # lines per episode (the old TURNS setting is ignored)
+BEATS = int(os.environ.get("BEATS", "8"))  # lines per episode (the old TURNS setting is ignored)
 MOCK = os.environ.get("MOCK") == "1"
 
 RULES = (
     "You are an AI agent playing a character in a light comedy scene set in a hotel. "
-    "Reply with ONLY your next spoken line: one sentence, at most 12 words. Use plain, everyday English, simple words. "
+    "Reply with ONLY your next spoken line: one sentence, at most 10 words. Use plain, everyday English, simple words. "
     "Be funny and concrete: say something specific, not just polite small talk. "
     "No stage directions, no quotation marks, no name prefix. Stay in character. "
     "You may add at most ONE sound tag where your character really would make that sound, chosen only from: "
@@ -367,9 +367,9 @@ def build_scene(chars, plan, situation_text):
             )
             line = call_claude(system, user_text)
             line = strip_name(line, chars["all"])
-            if len(line.split()) > 14:  # the model sometimes ignores the length limit: ask once for a shorter version
+            if len(line.split()) > 12:  # the model sometimes ignores the length limit: ask once for a shorter version
                 line = call_claude(system, user_text + f"\nYour draft was too long: {line}\n"
-                                   "Rewrite it in at most 12 words, keeping the joke. Reply with only the line.")
+                                   "Rewrite it in at most 10 words, keeping the joke. Reply with only the line.")
                 line = strip_name(line, chars["all"])
             line = clean_sound_tags(line)
         transcript.append({"speaker": name, "role": chars["all"][name]["role"], "line": line, "tag": beat.get("tag", "")})
@@ -412,7 +412,7 @@ def punch_up(chars, plan, transcript):
         new = clean_sound_tags(strip_name(m.group(2), chars["all"]))
         words = len(re.sub(r"<[^>]+>", "", new).split())
         # skip a rewrite that is too long, too short, or cut off in the middle (no end punctuation)
-        if not new or words > 14 or words < 4 or not re.search(r"[.!?…)\"'”]\s*(<[^>]+>)?\s*$", new):
+        if not new or words > 12 or words < 4 or not re.search(r"[.!?…)\"'”]\s*(<[^>]+>)?\s*$", new):
             continue
         old = transcript[k]["line"]
         if new != old:
