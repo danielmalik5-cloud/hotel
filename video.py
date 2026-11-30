@@ -349,8 +349,12 @@ def sticker_body(tag):
     if key in _bubble_cache:
         return _bubble_cache[key]
     tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
-    f1, f2 = ImageFont.truetype(FONT_B, 24), ImageFont.truetype(FONT_B, 38)
-    lines = wrap(tmp, AGENT_MOMENT[tag], f2, 290)
+    f1 = ImageFont.truetype(FONT_B, 24)
+    for fsz in (38, 34, 30, 27, 24):  # shrink until every word fits inside the note
+        f2 = ImageFont.truetype(FONT_B, fsz)
+        lines = wrap(tmp, AGENT_MOMENT[tag], f2, 290)
+        if all(tmp.textlength(ln, font=f2) <= 290 for ln in lines):
+            break
     w, h = 350, 30 + 34 + len(lines) * 46 + 26
     im = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0))
     sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
