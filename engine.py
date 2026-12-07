@@ -57,7 +57,7 @@ PLANNER_RULES = (
     "stay for the rest. The LAST beat must echo BEAT 1 (repeat or answer its words in a twist), so the end flows straight back "
     "into the start when the video loops. BEAT 1 is the hook and the very first thing the viewer hears, with no "
     "narrator or introduction before it: a character says the strangest, funniest or most mysterious thing of the episode, "
-    "as a short question or claim that makes a viewer who is scrolling past stop, and that also makes tonight's problem clear. Keep it family friendly with no real people, brands or politics.\n"
+    "as a short question or claim that makes a viewer who is scrolling past stop, and that also makes tonight's problem clear. BEAT 1 opens in the middle of the conflict, never with a greeting or a general description. Keep it family friendly with no real people, brands or politics.\n"
     "Reply with ONLY plain text lines in exactly this format, nothing else, no markdown:\n"
     "TITLE: the episode title as a short, curious question that a viewer wants answered, at most 8 words, ending with a question mark "
     "(for example: Can a robot porter lose an entire room?)\n"
@@ -357,7 +357,9 @@ def build_scene(chars, plan, situation_text):
                 f"Scene so far:\n{history}\n\n"
                 f"What this moment should do: {beat['intent']}\n"
                 + ("This is the FIRST line of the episode and nothing comes before it: open with the hook, the strangest or "
-                   "funniest thing in tonight's story, in at most 10 words, and make tonight's problem clear.\n" if first else "")
+                   "funniest thing in tonight's story, in at most 10 words, and make tonight's problem clear. Open in the MIDDLE of the conflict "
+                   "with a concrete, surprising statement or a panicked complaint (for example: 'I gave the guest to the wrong robot.'). "
+                   "Never open with a greeting, a scene-setting sentence or a general fact about the hotel.\n" if first else "")
                 + ("This is the LAST line of the episode: a clear, funny punchline that pays off the problem of tonight's story, "
                    f"and that echoes the very first line ({transcript[0]['line'] if transcript else ''}) with a twist, "
                    "reusing some of its words, so the video can loop back to the start.\n" if last else "")
