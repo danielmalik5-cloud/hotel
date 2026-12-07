@@ -44,6 +44,7 @@ KEY = os.environ.get("GOOGLE_API_KEY", "")
 DAY = os.environ.get("DAY") or date.today().isoformat()
 TTS_MODEL = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts")
 BUBBLES = os.environ.get("BUBBLES", "1") == "1"  # speech bubbles + thinking dots + side note (ON since 2026-11-29; set BUBBLES=0 or empty to switch off)
+HOOK_FIRST = os.environ.get("HOOK_FIRST", "1") == "1"  # 1 = first line before the context sentence
 IMAGE_MODEL = os.environ.get("IMAGE_MODEL", "gemini-2.5-flash-image")
 _image_models = [IMAGE_MODEL] + [m for m in ("gemini-nano-banana-2.1", "gemini-3.1-flash-image") if m != IMAGE_MODEL]
 TTS_FALLBACKS = ["gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"]  # used if the main voice model stops answering
@@ -2026,8 +2027,13 @@ def main_dollhouse_episode():
         return Image.alpha_composite(view(frame, 1.0 + 0.8 * k, 0.5, (TP + H / 2) + 0.2 * k * H), vignette())
 
     # short opening: one narrator sentence of context with the title card over the view from above, then the hook
-    scenes.append(make_scene(work, 0, "Narrator", "", OPENING_LINE, "Narrator", open_render, min_len=2.5, pad=0.2,
-                             banner=ep.get("title", ""), min_total=(len(anim) / FPS) if anim else 0.0))
+    opening_scene = make_scene(work, 0, "Narrator", "", OPENING_LINE, "Narrator", open_render, min_len=2.5, pad=0.2,
+                               banner=ep.get("title", ""), min_total=(len(anim) / FPS) if anim else 0.0)
+    if HOOK_FIRST and not anim:  # the hook is the very first thing the viewer sees and hears; the context sentence comes after it
+        opening_scene_later = opening_scene
+    else:
+        opening_scene_later = None
+        scenes.append(opening_scene)
     prev_target = (1.0, 0.5, (TP + H / 2))
     for idx, l in enumerate(lines, start=1):
         who = l["speaker"]
@@ -2036,6 +2042,10 @@ def main_dollhouse_episode():
         start = prev_target
         if idx == 1:
             start = (1.15, 0.5, (TP + H / 2))
+            if opening_scene_later is not None:
+                start = tgt  # no camera move and no waiting before the very first line
+        elif idx == 2 and opening_scene_later is not None:
+            start = (1.15, 0.5, (TP + H / 2))  # the context sentence shows the hotel from above in between
 
         info = {}
 
@@ -2063,7 +2073,10 @@ def main_dollhouse_episode():
         line_tag = auto_tag(who, l["line"], l.get("tag", ""))
         scenes.append(make_scene(work, idx, who, l["role"], l["line"], who, renderer,
                                  tag=line_tag, pad=0.25, info=info if who in assets["robots"] else None,
-                                 lead=(1.0 if (abs(start[1] - tgt[1]) > 0.02 or abs(start[2] - tgt[2]) > 5) else 0.35)))
+                                 lead=(0.0 if (idx == 1 and opening_scene_later is not None) else
+                                       (1.0 if (abs(start[1] - tgt[1]) > 0.02 or abs(start[2] - tgt[2]) > 5) else 0.35))))
+        if idx == 1 and opening_scene_later is not None:
+            scenes.append(opening_scene_later)
         prev_target = tgt
 
     last_pose = poses[-1] if poses else homes
