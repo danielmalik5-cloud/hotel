@@ -359,7 +359,8 @@ def build_scene(chars, plan, situation_text):
                 + ("This is the FIRST line of the episode and nothing comes before it: open with the hook, the strangest or "
                    "funniest thing in tonight's story, in at most 10 words, and make tonight's problem clear. Open in the MIDDLE of the conflict "
                    "with a concrete, surprising statement or a panicked complaint (for example: 'I gave the guest to the wrong robot.'). "
-                   "Never open with a greeting, a scene-setting sentence or a general fact about the hotel.\n" if first else "")
+                   "Never open with a greeting, a scene-setting sentence or a general fact about the hotel. A viewer who has never seen the show must understand it: "
+                   "do not say 'that' or 'the' about things that were not introduced, and do not refer to yesterday's episode.\n" if first else "")
                 + ("This is the LAST line of the episode: a clear, funny punchline that pays off the problem of tonight's story, "
                    f"and that echoes the very first line ({transcript[0]['line'] if transcript else ''}) with a twist, "
                    "reusing some of its words, so the video can loop back to the start.\n" if last else "")
