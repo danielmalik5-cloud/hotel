@@ -59,6 +59,7 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.TOUTUBE_REFRESH_TOKEN }}
           DAY: ${{ steps.check.outputs.day }}
           PRIVACY: "public"
+          PUBLISH_HOUR_UTC: "22"  # goes live 17:00 New York / 14:00 Los Angeles (test from 11.12; empty = right away)
         run: python3 upload.py
 
       - name: Save the upload record

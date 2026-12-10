@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 DAY = os.environ.get("DAY") or date.today().isoformat()
 PRIVACY = os.environ.get("PRIVACY", "private")
+PUBLISH_HOUR_UTC = os.environ.get("PUBLISH_HOUR_UTC", "")  # e.g. "22": a public video goes live at that UTC hour (evening in the US); empty = right away
 MOCK = os.environ.get("MOCK") == "1"
 TAGS = ["AI agents", "AI animation", "The Token Hotel", "AI comedy", "AI characters", "multi agent",
         "AI shorts", "funny AI", "Shorts"]
@@ -69,6 +70,13 @@ def upload(video, title, description):
         "status": {"privacyStatus": PRIVACY, "selfDeclaredMadeForKids": False,
                    "containsSyntheticMedia": True},  # YouTube's altered or synthetic content label
     }
+    if PRIVACY == "public" and PUBLISH_HOUR_UTC.strip().isdigit():
+        import datetime as _dt
+        now = _dt.datetime.now(_dt.timezone.utc)
+        when = now.replace(hour=int(PUBLISH_HOUR_UTC), minute=0, second=0, microsecond=0)
+        if when > now + _dt.timedelta(minutes=30):  # still ahead today: schedule it; otherwise publish now
+            meta["status"]["privacyStatus"] = "private"
+            meta["status"]["publishAt"] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
     size = video.stat().st_size
     start = urllib.request.Request(
         "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
