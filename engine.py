@@ -287,6 +287,7 @@ def plan_episode(chars, situation, guests, mystery, yesterday, n, comments=None,
         f"Setting: {chars['hotel']}\n\nCast:\n{people}\n\n"
         f"Seed idea for tonight (you may bend it): {situation}\n"
         f"Number of beats: {n}\n"
+        + RECENT_TEXT
         + ((f"Tonight includes a small, light mystery: {arc['about']} "
             + (f"Clues found in earlier episodes: {'; '.join(arc['clues'][-5:])}. " if arc.get('clues') else "")
             + "Add ONE new clue, connected to the earlier ones, and write it as the line CLUE: <the new clue in a few words>.\n")
@@ -359,7 +360,7 @@ def build_scene(chars, plan, situation_text):
                 + ("This is the FIRST line of the episode and nothing comes before it: open with the hook, the strangest or "
                    "funniest thing in tonight's story, in at most 10 words, and make tonight's problem clear. Open in the MIDDLE of the conflict "
                    "with a concrete, surprising statement or a panicked complaint (for example: 'I gave the guest to the wrong robot.'). "
-                   "Never open with a greeting, a scene-setting sentence or a general fact about the hotel. A viewer who has never seen the show must understand it: "
+                   "Never open with a greeting (no Hello, Hi, Welcome, Good morning), never repeat a word twice in a row, and never open with a scene-setting sentence or a general fact about the hotel. A viewer who has never seen the show must understand it: "
                    "do not say 'that' or 'the' about things that were not introduced, and do not refer to yesterday's episode.\n" if first else "")
                 + ("This is the LAST line of the episode: a clear, funny punchline that pays off the problem of tonight's story, "
                    f"and that echoes the very first line ({transcript[0]['line'] if transcript else ''}) with a twist, "
@@ -426,6 +427,22 @@ def punch_up(chars, plan, transcript):
     return transcript
 
 
+RECENT_TEXT = ""  # recent episode ideas, so tonight's story is not a repeat
+
+
+def recent_episodes(out_dir, today, k=20):
+    """Titles, premises and seed ideas of the latest episodes."""
+    items = []
+    try:
+        for f in sorted(out_dir.glob("20??-??-??.json")):
+            if f.stem < today:
+                ep = json.loads(f.read_text(encoding="utf-8"))
+                items.append((ep.get("title", ""), ep.get("situation", ""), ep.get("seed", "")))
+    except Exception:
+        pass
+    return items[-k:]
+
+
 def yesterday_summary(out_dir, today):
     try:
         index = json.loads((out_dir / "index.json").read_text())
@@ -447,7 +464,16 @@ def main():
     preview = os.environ.get("PREVIEW") == "1"
     today = date.today().isoformat()
     rng = random.Random(f"{today}-{random.random()}" if preview else today)  # same day, same episode
-    situation = rng.choice(config["situations"])
+    global RECENT_TEXT
+    recent = recent_episodes(ROOT / "transcripts", today)
+    used = {r[2] for r in recent if r[2]}
+    fresh = [x for x in config["situations"] if x not in used] or config["situations"]
+    situation = rng.choice(fresh)
+    seed_idea = situation
+    if recent:
+        RECENT_TEXT = ("Recent episodes (do NOT repeat or closely resemble any of these stories, objects or jokes; "
+                       "tonight needs a clearly different problem, a different main object and a different kind of joke): "
+                       + " | ".join(f"{t}: {p}" for t, p, _ in recent[-12:]) + "\n")
     # two guests per episode; a guest named in the seed idea is always one of them
     named = [g for g in sorted(guests) if g in situation]
     others = [g for g in sorted(guests) if g not in named]
@@ -489,6 +515,7 @@ def main():
         "date": today,
         "title": plan["title"],
         "situation": plan["premise"],
+        "seed": seed_idea,
         "guest": today_guests[0] if today_guests else None,
         "guests": today_guests,
         "plan": {"goals": plan["goals"], "secrets": plan["secrets"], "beats": plan["beats"]},
