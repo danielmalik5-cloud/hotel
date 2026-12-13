@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "17 6 * * *"   # every day at 06:17 UTC (about 8:17 Israel time)
     - cron: "47 9 * * *"   # safety net at 09:47 UTC: runs only if today's episode is still missing
-    - cron: "23 12 * * *"  # second safety net at 12:23 UTC (GitHub sometimes skips or delays scheduled runs): runs only if the episode is still missing
+    - cron: "7 8 * * *"    # second safety net at 08:07 UTC (10:07 Israel) (GitHub sometimes skips or delays scheduled runs): runs only if the episode is still missing
   workflow_dispatch: {}    # lets you also press a "Run" button by hand
 
 permissions:
