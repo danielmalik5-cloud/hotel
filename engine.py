@@ -474,6 +474,8 @@ def main():
         RECENT_TEXT = ("Recent episodes (do NOT repeat or closely resemble any of these stories, objects or jokes; "
                        "tonight needs a clearly different problem, a different main object and a different kind of joke): "
                        + " | ".join(f"{t}: {p}" for t, p, _ in recent[-12:]) + "\n")
+    RECENT_TEXT += ("Make tonight a relatable everyday human situation told through robots (oversleeping, being judged, a free upgrade, "
+                    "an awkward complaint), not hotel or AI jargon: avoid tokens, check-in rules, context windows and suitcases as the main joke.\n")
     # two guests per episode; a guest named in the seed idea is always one of them
     named = [g for g in sorted(guests) if g in situation]
     others = [g for g in sorted(guests) if g not in named]
