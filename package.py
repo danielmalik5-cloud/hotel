@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DAY = os.environ.get("DAY") or datetime.now(timezone.utc).date().isoformat()
 MOCK = os.environ.get("MOCK") == "1"
-ENDING = "Every episode is improvised by AI agents. Comment a guest for tomorrow! 👇"
+ENDING = "Would YOU check in here? Yes or no, tell us below 👇 Every episode is improvised by AI agents. Comment a guest for tomorrow!"
 HASHTAGS = "#Shorts #AI #AIagents #AIanimation #TheTokenHotel"
 TIKTOK_TAGS = "#AI #AIagents #AIanimation #TheTokenHotel #fyp"
 BASE_TAGS = ["AI agents", "AI animation", "The Token Hotel", "AI comedy", "AI characters", "robots", "cartoon", "Shorts"]
